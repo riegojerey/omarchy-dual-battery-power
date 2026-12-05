@@ -1,0 +1,8 @@
+{
+  "name.BAT0": "Internal",
+  "name.BAT1": "Removable",
+  "state.notCharging": "Not charging",
+  "state.idle": "Idle",
+  "cycles": "Cycles",
+  "rate": "Power draw"
+}

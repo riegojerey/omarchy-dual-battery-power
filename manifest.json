@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "io.github.riegojerey.dual-battery-power",
+  "name": "Dual Battery Power",
+  "version": "1.0.0",
+  "author": "riegojerey",
+  "license": "MIT",
+  "description": "The Omarchy Power widget with each battery shown on its own, for dual-battery laptops like the ThinkPad T480",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "Panel.qml"
+  },
+  "barWidget": {
+    "displayName": "Dual Battery Power",
+    "description": "Battery, power profile and system stats, with each battery shown on its own",
+    "category": "System",
+    "allowMultiple": false,
+    "defaultSection": "right"
+  },
+  "omarchy": {
+    "clonedFrom": "omarchy.power"
+  }
+}
