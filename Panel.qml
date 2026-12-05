@@ -53,15 +53,26 @@ Panel {
 
   // The battery service is first-party only, so the clone reads the hourly
   // tallies it keeps on disk instead (read-only; the service owns the file).
-  FileView {
-    id: usageFile
-    path: {
-      var stateHome = Quickshell.env("XDG_STATE_HOME")
-      if (!stateHome) stateHome = Quickshell.env("HOME") + "/.local/state"
-      return stateHome + "/omarchy/battery/usage.json"
+  // Read off the shell thread and capped: head stops one byte past the limit,
+  // so an oversized file is detected and dropped without ever being parsed.
+  readonly property int usageFileLimit: 262144
+  readonly property string usageFilePath: {
+    var stateHome = Quickshell.env("XDG_STATE_HOME")
+    if (!stateHome) stateHome = Quickshell.env("HOME") + "/.local/state"
+    return stateHome + "/omarchy/battery/usage.json"
+  }
+
+  Process {
+    id: usageProc
+    command: ["head", "-c", String(root.usageFileLimit + 1), "--", root.usageFilePath]
+    stdout: StdioCollector {
+      waitForEnd: true
+      onStreamFinished: {
+        if (root.batteryService) return
+        var hours = text.length > root.usageFileLimit ? {} : Model.parseUsage(text)
+        root.usage = Model.usageChart(hours, Math.floor(Date.now() / 1000))
+      }
     }
-    blockLoading: true
-    printErrors: false
   }
 
   Process {
@@ -294,8 +305,8 @@ Panel {
     if (!batteryPresent) return
 
     refreshBatteryInfo()
-    if (!batteryService) usageFile.reload()
-    usage = Model.usageChart(batteryService ? batteryService.usage : Model.parseUsage(usageFile.text()), Math.floor(Date.now() / 1000))
+    if (batteryService) usage = Model.usageChart(batteryService.usage, Math.floor(Date.now() / 1000))
+    else if (!usageProc.running) usageProc.running = true
     if (!cyclesProc.running) cyclesProc.running = true
     if (profiles.length === 0 && !profilesProc.running) profilesProc.running = true
   }
