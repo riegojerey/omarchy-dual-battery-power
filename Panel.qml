@@ -22,8 +22,6 @@ Panel {
   property string focusRow: "profile"
   property string chargeLimitError: ""
   property bool cursorActive: false
-  readonly property var batteryService: bar && bar.shell && typeof bar.shell.firstPartyServiceFor === "function"
-    ? bar.shell.firstPartyServiceFor("omarchy.battery") : null
 
   // ---- Dual battery ----
   // Every laptop battery on its own, straight from UPower, which pushes each
@@ -51,8 +49,8 @@ Panel {
     return Commons.I18n.formatNumber(Math.round(Model.batteryFraction(device) * 100)) + "%"
   }
 
-  // The battery service is first-party only, so the clone reads the hourly
-  // tallies it keeps on disk instead (read-only; the service owns the file).
+  // Omarchy gives the battery service only to first-party plugins, so this
+  // reads the hourly tallies it keeps on disk instead (read-only; the service owns the file).
   // Read off the shell thread and capped: head stops one byte past the limit,
   // so an oversized file is detected and dropped without ever being parsed.
   readonly property int usageFileLimit: 262144
@@ -68,7 +66,6 @@ Panel {
     stdout: StdioCollector {
       waitForEnd: true
       onStreamFinished: {
-        if (root.batteryService) return
         var hours = text.length > root.usageFileLimit ? {} : Model.parseUsage(text)
         root.usage = Model.usageChart(hours, Math.floor(Date.now() / 1000))
       }
@@ -305,8 +302,7 @@ Panel {
     if (!batteryPresent) return
 
     refreshBatteryInfo()
-    if (batteryService) usage = Model.usageChart(batteryService.usage, Math.floor(Date.now() / 1000))
-    else if (!usageProc.running) usageProc.running = true
+    if (!usageProc.running) usageProc.running = true
     if (!cyclesProc.running) cyclesProc.running = true
     if (profiles.length === 0 && !profilesProc.running) profilesProc.running = true
   }
@@ -396,8 +392,6 @@ Panel {
         return
       }
 
-      if (batteryService && batteryService.activePowerProfile)
-        syncActiveProfile(batteryService.activePowerProfile)
       chargeLimitError = ""
       refresh()
       var idx = profiles.indexOf(activeProfile)
@@ -416,17 +410,6 @@ Panel {
   Connections {
     target: PowerProfiles
     function onProfileChanged() { root.syncActiveProfile(root.profileName(PowerProfiles.profile)) }
-  }
-
-  Connections {
-    target: root.batteryService
-    function onActivePowerProfileChanged() {
-      if (root.batteryService) root.syncActiveProfile(root.batteryService.activePowerProfile)
-    }
-    function onChargeLimitSignalsChanged() {
-      if (root.opened) root.refresh()
-      else root.refreshBatteryInfo()
-    }
   }
 
   Process {
@@ -450,13 +433,10 @@ Panel {
       var deferred = root.deferredProfile
       root.deferredProfile = ""
       if (exitCode !== 0) {
-        if (root.batteryService && root.batteryService.activePowerProfile)
-          root.syncActiveProfile(root.batteryService.activePowerProfile, true)
         if (!profilesProc.running) profilesProc.running = true
       } else {
         if (deferred !== "") root.syncActiveProfile(deferred, true)
-        if (root.batteryService) root.batteryService.refreshPowerProfile()
-        else if (!profilesProc.running) profilesProc.running = true
+        if (!profilesProc.running) profilesProc.running = true
       }
     }
   }
