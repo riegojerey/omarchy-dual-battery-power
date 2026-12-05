@@ -37,7 +37,7 @@ Removing it puts the built-in Power widget back. To bring the built-in back with
 
 ## Requirements and dependencies
 
-- Omarchy 4 (Quattro) with the Omarchy shell.
+- Omarchy 4.6 (Quattro) with the Omarchy shell. Tested on Omarchy 4.6.0 with Quickshell 0.3.2.
 - No extra packages. It uses the UPower and power-profiles-daemon services that Omarchy already runs, and the `omarchy-battery-status`, `omarchy-battery-limit`, `omarchy-powerprofiles-*` commands that ship with Omarchy.
 - It reads each battery's cycle count from `/sys/class/power_supply/BAT*/cycle_count`, and the battery history Omarchy keeps in `~/.local/state/omarchy/battery/usage.json`. It only reads that file and never writes to it.
 - It makes no network requests and doesn't change your configuration, apart from the usual bar entry when you enable it.
@@ -45,7 +45,7 @@ Removing it puts the built-in Power widget back. To bring the built-in back with
 ## Notes
 
 - This is a modified copy of Omarchy's built-in `omarchy.power` widget. It doesn't pick up later Omarchy changes to that widget automatically.
-- Tested on a ThinkPad T480. Reports from other dual-battery laptops are welcome as issues.
+- Tested on a ThinkPad T480 running Omarchy 4.6.0. Reports from other dual-battery laptops are welcome as issues.
 - The plugin's own strings (*Internal*, *Removable*, *Cycles*, ...) are in English only, in `i18n/en.json`. Everything else follows your Omarchy language. Translations are welcome.
 
 ## License
