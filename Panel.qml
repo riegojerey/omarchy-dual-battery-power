@@ -51,9 +51,13 @@ Panel {
 
   // Omarchy gives the battery service only to first-party plugins, so this
   // reads the hourly tallies it keeps on disk instead (read-only; the service owns the file).
-  // Read off the shell thread and capped: head stops one byte past the limit,
-  // so an oversized file is detected and dropped without ever being parsed.
+  // Read off the shell thread, bounded in size and time: only a regular file is
+  // read, head stops one byte past the limit (an oversized file is dropped
+  // unparsed), and timeout kills the helper after a few seconds. Output is
+  // printed only after a complete read, so any failure yields empty text and
+  // the chart falls back to empty instead of blocking later refreshes.
   readonly property int usageFileLimit: 262144
+  readonly property string usageReadScript: "[[ -f $1 ]] || exit 1; data=$(timeout -k 1 2 head -c \"$2\" -- \"$1\") || exit 1; printf '%s' \"$data\""
   readonly property string usageFilePath: {
     var stateHome = Quickshell.env("XDG_STATE_HOME")
     if (!stateHome) stateHome = Quickshell.env("HOME") + "/.local/state"
@@ -62,7 +66,7 @@ Panel {
 
   Process {
     id: usageProc
-    command: ["head", "-c", String(root.usageFileLimit + 1), "--", root.usageFilePath]
+    command: ["timeout", "-k", "1", "4", "bash", "-c", root.usageReadScript, "usage-read", root.usageFilePath, String(root.usageFileLimit + 1)]
     stdout: StdioCollector {
       waitForEnd: true
       onStreamFinished: {
